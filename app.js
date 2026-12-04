@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-const FOG_COLOR = 0x020604;
 const DEFAULT_COLOR = "#25d366";
 const SEARCH_THRESHOLD = 0.35;
 
@@ -310,8 +309,7 @@ function snapLeaves() {
 
 const stage = document.getElementById("stage");
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(FOG_COLOR, 0.009);
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 600);
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 800);
 camera.position.set(0, 22, 52);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -861,10 +859,8 @@ window.addEventListener("resize", () => {
 
 /* ---------- prefs (settings panel) ---------- */
 
-const LIGHT_FOG = 0xeef4f0;
 function applyPrefs(p, immediate = false) {
   document.body.classList.toggle("light", p.theme === "light");
-  scene.fog.color.set(p.theme === "light" ? LIGHT_FOG : FOG_COLOR);
   bg.style.display = p.bg === false ? "none" : "";
   applySpacing(Number(p.spacing) || 1.2, immediate);
 }
