@@ -142,78 +142,81 @@ const positions = new Map();
   });
 }
 
-/* ---------- global spacing (whole map, not just siblings) ---------- */
+/* ---------- tree spacing: move whole branches, keep each tree rigid ---------- */
 
 const movable = nodes.filter((n) => n.type !== "root");
 const homePos = new Map(movable.map((n) => [n.id, (positions.get(n.id) || new THREE.Vector3()).clone()]));
-const massOf = (type) => (type === "category" ? 14 : type === "section" ? 5 : 1);
+const trees = [];
+{
+  const byCat = new Map();
+  for (const n of movable) {
+    const cat = n.category || n.id;
+    if (!byCat.has(cat)) byCat.set(cat, []);
+    byCat.get(cat).push(n.id);
+  }
+  for (const ids of byCat.values()) {
+    const homes = ids.map((id) => homePos.get(id));
+    const c = new THREE.Vector3();
+    for (const h of homes) c.add(h);
+    c.multiplyScalar(1 / homes.length);
+    let radius = 0;
+    for (const h of homes) radius = Math.max(radius, h.distanceTo(c));
+    trees.push({ ids, homes, c0: c, radius });
+  }
+}
 const leafTargets = new Map();
 let settling = false;
 
 function applySpacing(mult, immediate = false) {
-  const minD = 1.7 * Math.max(0.4, Number(mult) || 1);
-  const pts = movable.map((n) => ({
-    id: n.id,
-    type: n.type,
-    mass: massOf(n.type),
-    p: homePos.get(n.id).clone(),
-  }));
-  const cell = minD;
-  const keyOf = (x, y, z) => `${Math.floor(x / cell)}|${Math.floor(y / cell)}|${Math.floor(z / cell)}`;
-  for (let it = 0; it < 48; it++) {
-    const grid = new Map();
-    for (let i = 0; i < pts.length; i++) {
-      const k = keyOf(pts[i].p.x, pts[i].p.y, pts[i].p.z);
-      let bucket = grid.get(k);
-      if (!bucket) { bucket = []; grid.set(k, bucket); }
-      bucket.push(i);
-    }
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[i];
-      const ix = Math.floor(a.p.x / cell);
-      const iy = Math.floor(a.p.y / cell);
-      const iz = Math.floor(a.p.z / cell);
-      for (let gx = -1; gx <= 1; gx++) {
-        for (let gy = -1; gy <= 1; gy++) {
-          for (let gz = -1; gz <= 1; gz++) {
-            const bucket = grid.get(`${ix + gx}|${iy + gy}|${iz + gz}`);
-            if (!bucket) continue;
-            for (const j of bucket) {
-              if (j <= i) continue;
-              const b = pts[j];
-              const need = minD * (a.type === "article" && b.type === "article" ? 1 : 1.4);
-              const dx = b.p.x - a.p.x;
-              const dy = b.p.y - a.p.y;
-              const dz = b.p.z - a.p.z;
-              let d2 = dx * dx + dy * dy + dz * dz;
-              if (d2 === 0) { b.p.x += 0.02; continue; }
-              if (d2 >= need * need) continue;
-              const d = Math.sqrt(d2);
-              const push = ((need - d) / d) * 0.45;
-              const inv = 1 / (a.mass + b.mass);
-              const am = b.mass * inv;
-              const bm = a.mass * inv;
-              a.p.x -= dx * push * am;
-              a.p.y -= dy * push * am;
-              a.p.z -= dz * push * am;
-              b.p.x += dx * push * bm;
-              b.p.y += dy * push * bm;
-              b.p.z += dz * push * bm;
-            }
-          }
+  const gap = 2.4 * Math.max(0.4, Number(mult) || 1);
+  const spread = 1 + Math.max(0, (Number(mult) || 1) - 0.6) * 0.55;
+  const offset = trees.map(() => new THREE.Vector3());
+  for (let it = 0; it < 36; it++) {
+    const worlds = trees.map((tree, ti) => {
+      const c = tree.c0.clone().multiplyScalar(spread).add(offset[ti]);
+      return { c, radius: tree.radius };
+    });
+    for (let i = 0; i < trees.length; i++) {
+      for (let j = i + 1; j < trees.length; j++) {
+        const a = worlds[i];
+        const b = worlds[j];
+        const dx = b.c.x - a.c.x;
+        const dy = b.c.y - a.c.y;
+        const dz = b.c.z - a.c.z;
+        let dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const need = a.radius + b.radius + gap;
+        if (dist < 1e-6) {
+          const ang = (i + j) * 1.7;
+          offset[i].x -= Math.cos(ang) * 0.4;
+          offset[i].z -= Math.sin(ang) * 0.4;
+          offset[j].x += Math.cos(ang) * 0.4;
+          offset[j].z += Math.sin(ang) * 0.4;
+          continue;
         }
+        if (dist >= need) continue;
+        const push = (need - dist) * 0.5;
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const nz = dz / dist;
+        const mi = trees[i].ids.length;
+        const mj = trees[j].ids.length;
+        const inv = 1 / (mi + mj);
+        offset[i].x -= nx * push * mj * inv;
+        offset[i].y -= ny * push * mj * inv;
+        offset[i].z -= nz * push * mj * inv;
+        offset[j].x += nx * push * mi * inv;
+        offset[j].y += ny * push * mi * inv;
+        offset[j].z += nz * push * mi * inv;
       }
-    }
-    for (const a of pts) {
-      const h = homePos.get(a.id);
-      const k = a.type === "category" ? 0.18 : a.type === "section" ? 0.08 : 0.025;
-      a.p.x += (h.x - a.p.x) * k;
-      a.p.y += (h.y - a.p.y) * k;
-      a.p.z += (h.z - a.p.z) * k;
     }
   }
   leafTargets.clear();
-  for (const a of pts) leafTargets.set(a.id, a.p);
+  trees.forEach((tree, ti) => {
+    const extra = tree.c0.clone().multiplyScalar(spread - 1).add(offset[ti]);
+    tree.ids.forEach((id, k) => {
+      leafTargets.set(id, tree.homes[k].clone().add(extra));
+    });
+  });
   if (immediate) snapLeaves();
   settling = true;
 }

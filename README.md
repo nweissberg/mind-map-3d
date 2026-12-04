@@ -30,9 +30,9 @@ No dependencies to install — Node 18+ is enough (the server is plain
 - **Import JSON** — load a previously exported file (or the bundled sample
   `data.json`) straight into the map.
 - **Settings** — light/dark theme, toggle the matrix background, and a
-  **leaf spacing** slider. Spacing is global: every leaf (and lighter
-  section) is pushed away from *all* nearby nodes on the map, not just
-  siblings on the same branch. Preferences persist in `localStorage`.
+  **tree spacing** slider. Each area moves as a rigid tree so whole
+  branches separate and stop threading through each other's leaves.
+  Preferences persist in `localStorage`.
 
 ## Exploring a map
 
