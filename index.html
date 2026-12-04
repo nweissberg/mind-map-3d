@@ -138,9 +138,12 @@
 
   #studio {
     position: fixed; top: 14px; left: 14px; z-index: 6;
-    width: min(320px, calc(100vw - 28px));
+    width: max-content;
+    max-width: calc(100vw - 28px);
     padding: 10px 12px; font-size: 12px;
   }
+  #studio:not(.collapsed) { display: flex; flex-direction: column; }
+  #studio:not(.collapsed) .row.top { width: 100%; }
   #studio.collapsed {
     width: auto; padding: 0; background: transparent; border: none;
     backdrop-filter: none;
@@ -252,8 +255,8 @@
     <div id="libPanel" hidden></div>
     <div id="settingsPanel" hidden>
       <label class="setRow"><span>Theme</span>
-        <button id="themeBtn" class="iconBtn" type="button" data-tip="Theme" aria-label="Toggle theme">
-          <img src="./icons/theme.svg" alt="" />
+        <button id="themeBtn" class="iconBtn" type="button" data-tip="Light theme" aria-label="Toggle theme">
+          <img id="themeIcon" src="./icons/sun.svg" alt="" />
         </button>
       </label>
       <label class="setRow"><span>Matrix background</span>

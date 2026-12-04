@@ -245,7 +245,13 @@ function wireSettings() {
   const spacingVal = document.getElementById("spacingVal");
   if (!panel || !themeBtn || !bgToggle || !slider) return;
 
-  themeBtn.setAttribute("data-tip", prefs.theme === "light" ? "Light theme" : "Dark theme");
+  const themeIcon = document.getElementById("themeIcon");
+  const syncTheme = () => {
+    const light = prefs.theme === "light";
+    if (themeIcon) themeIcon.src = light ? "./icons/moon.svg" : "./icons/sun.svg";
+    themeBtn.setAttribute("data-tip", light ? "Dark theme" : "Light theme");
+  };
+  syncTheme();
   const syncBg = () => {
     const on = prefs.bg !== false;
     bgToggle.setAttribute("aria-pressed", on ? "true" : "false");
@@ -265,7 +271,7 @@ function wireSettings() {
   });
   themeBtn.addEventListener("click", () => {
     prefs.theme = prefs.theme === "light" ? "dark" : "light";
-    themeBtn.setAttribute("data-tip", prefs.theme === "light" ? "Light theme" : "Dark theme");
+    syncTheme();
     emitPrefs();
   });
   bgToggle.addEventListener("click", () => {
