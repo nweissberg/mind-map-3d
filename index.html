@@ -205,6 +205,7 @@
   #studio .iconBtn[data-tip]:focus-visible::after {
     opacity: 1;
   }
+  #studio .iconBtn[aria-pressed="false"] img { opacity: 0.35; }
   body.light #studio .iconBtn img { filter: none; }
   #studio .row.icons { justify-content: flex-start; }
   #studio:not(.collapsed) #studioBody { margin-top: 6px; }
@@ -255,7 +256,11 @@
           <img src="./icons/theme.svg" alt="" />
         </button>
       </label>
-      <label class="setRow"><span>Matrix background</span><input id="bgToggle" type="checkbox" checked /></label>
+      <label class="setRow"><span>Matrix background</span>
+        <button id="bgToggle" class="iconBtn" type="button" data-tip="Matrix background" aria-label="Toggle matrix background" aria-pressed="true">
+          <img src="./icons/matrix.svg" alt="" />
+        </button>
+      </label>
       <label class="setRow"><span>Tree spacing<b id="spacingVal">1.2</b></span><input id="spacingSlider" type="range" min="0.6" max="3" step="0.1" value="1.2" /></label>
     </div>
     <div id="studioStatus"></div>

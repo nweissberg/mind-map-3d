@@ -246,7 +246,12 @@ function wireSettings() {
   if (!panel || !themeBtn || !bgToggle || !slider) return;
 
   themeBtn.setAttribute("data-tip", prefs.theme === "light" ? "Light theme" : "Dark theme");
-  bgToggle.checked = prefs.bg !== false;
+  const syncBg = () => {
+    const on = prefs.bg !== false;
+    bgToggle.setAttribute("aria-pressed", on ? "true" : "false");
+    bgToggle.setAttribute("data-tip", on ? "Matrix on" : "Matrix off");
+  };
+  syncBg();
   slider.value = String(prefs.spacing ?? 1.2);
   spacingVal.textContent = Number(slider.value).toFixed(1);
 
@@ -263,8 +268,9 @@ function wireSettings() {
     themeBtn.setAttribute("data-tip", prefs.theme === "light" ? "Light theme" : "Dark theme");
     emitPrefs();
   });
-  bgToggle.addEventListener("change", () => {
-    prefs.bg = bgToggle.checked;
+  bgToggle.addEventListener("click", () => {
+    prefs.bg = !(prefs.bg !== false);
+    syncBg();
     emitPrefs();
   });
   slider.addEventListener("input", () => {
