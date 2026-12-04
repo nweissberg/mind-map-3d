@@ -142,45 +142,78 @@ const positions = new Map();
   });
 }
 
-/* ---------- leaf relaxation (sibling spacing) ---------- */
+/* ---------- global spacing (whole map, not just siblings) ---------- */
 
-const leafGroups = [];
-{
-  const byParent = new Map();
-  for (const n of nodes) {
-    if (n.type !== "article") continue;
-    const p = parentById.get(n.id) || "root";
-    if (!byParent.has(p)) byParent.set(p, []);
-    byParent.get(p).push(n.id);
-  }
-  for (const g of byParent.values()) if (g.length > 1) leafGroups.push(g);
-}
-const leafBase = new Map();
-for (const g of leafGroups) for (const id of g) leafBase.set(id, positions.get(id).clone());
+const movable = nodes.filter((n) => n.type !== "root");
+const homePos = new Map(movable.map((n) => [n.id, (positions.get(n.id) || new THREE.Vector3()).clone()]));
+const massOf = (type) => (type === "category" ? 14 : type === "section" ? 5 : 1);
 const leafTargets = new Map();
 let settling = false;
 
 function applySpacing(mult, immediate = false) {
-  const minD = 1.5 * mult;
-  for (const g of leafGroups) {
-    const pts = g.map((id) => ({ id, p: leafBase.get(id).clone() }));
-    for (let it = 0; it < 60; it++) {
-      for (let i = 0; i < pts.length; i++) {
-        for (let j = i + 1; j < pts.length; j++) {
-          const a = pts[i].p, b = pts[j].p;
-          const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
-          const d2 = dx * dx + dy * dy + dz * dz;
-          if (d2 === 0) { b.x += 0.01; continue; }
-          if (d2 >= minD * minD) continue;
-          const d = Math.sqrt(d2);
-          const push = ((minD - d) / d) * 0.3;
-          a.x -= dx * push; a.y -= dy * push; a.z -= dz * push;
-          b.x += dx * push; b.y += dy * push; b.z += dz * push;
+  const minD = 1.7 * Math.max(0.4, Number(mult) || 1);
+  const pts = movable.map((n) => ({
+    id: n.id,
+    type: n.type,
+    mass: massOf(n.type),
+    p: homePos.get(n.id).clone(),
+  }));
+  const cell = minD;
+  const keyOf = (x, y, z) => `${Math.floor(x / cell)}|${Math.floor(y / cell)}|${Math.floor(z / cell)}`;
+  for (let it = 0; it < 48; it++) {
+    const grid = new Map();
+    for (let i = 0; i < pts.length; i++) {
+      const k = keyOf(pts[i].p.x, pts[i].p.y, pts[i].p.z);
+      let bucket = grid.get(k);
+      if (!bucket) { bucket = []; grid.set(k, bucket); }
+      bucket.push(i);
+    }
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const ix = Math.floor(a.p.x / cell);
+      const iy = Math.floor(a.p.y / cell);
+      const iz = Math.floor(a.p.z / cell);
+      for (let gx = -1; gx <= 1; gx++) {
+        for (let gy = -1; gy <= 1; gy++) {
+          for (let gz = -1; gz <= 1; gz++) {
+            const bucket = grid.get(`${ix + gx}|${iy + gy}|${iz + gz}`);
+            if (!bucket) continue;
+            for (const j of bucket) {
+              if (j <= i) continue;
+              const b = pts[j];
+              const need = minD * (a.type === "article" && b.type === "article" ? 1 : 1.4);
+              const dx = b.p.x - a.p.x;
+              const dy = b.p.y - a.p.y;
+              const dz = b.p.z - a.p.z;
+              let d2 = dx * dx + dy * dy + dz * dz;
+              if (d2 === 0) { b.p.x += 0.02; continue; }
+              if (d2 >= need * need) continue;
+              const d = Math.sqrt(d2);
+              const push = ((need - d) / d) * 0.45;
+              const inv = 1 / (a.mass + b.mass);
+              const am = b.mass * inv;
+              const bm = a.mass * inv;
+              a.p.x -= dx * push * am;
+              a.p.y -= dy * push * am;
+              a.p.z -= dz * push * am;
+              b.p.x += dx * push * bm;
+              b.p.y += dy * push * bm;
+              b.p.z += dz * push * bm;
+            }
+          }
         }
       }
     }
-    for (const { id, p } of pts) leafTargets.set(id, p);
+    for (const a of pts) {
+      const h = homePos.get(a.id);
+      const k = a.type === "category" ? 0.18 : a.type === "section" ? 0.08 : 0.025;
+      a.p.x += (h.x - a.p.x) * k;
+      a.p.y += (h.y - a.p.y) * k;
+      a.p.z += (h.z - a.p.z) * k;
+    }
   }
+  leafTargets.clear();
+  for (const a of pts) leafTargets.set(a.id, a.p);
   if (immediate) snapLeaves();
   settling = true;
 }

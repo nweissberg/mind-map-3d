@@ -29,9 +29,10 @@ No dependencies to install — Node 18+ is enough (the server is plain
 - **Export JSON** — downloads the current map as `<name>.mindmap.json`.
 - **Import JSON** — load a previously exported file (or the bundled sample
   `data.json`) straight into the map.
-- **Settings** (gear) — light/dark theme, toggle the matrix background, and
-  a **leaf spacing** slider that pushes sibling article nodes apart so they
-  don't overlap. Preferences persist in `localStorage`.
+- **Settings** — light/dark theme, toggle the matrix background, and a
+  **leaf spacing** slider. Spacing is global: every leaf (and lighter
+  section) is pushed away from *all* nearby nodes on the map, not just
+  siblings on the same branch. Preferences persist in `localStorage`.
 
 ## Exploring a map
 
