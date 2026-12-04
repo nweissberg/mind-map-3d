@@ -175,6 +175,36 @@
     width: 22px; height: 22px; display: block;
     filter: invert(1) brightness(1.15);
   }
+  #studio .iconBtn {
+    position: relative;
+  }
+  #studio .iconBtn[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 8px);
+    transform: translateX(-50%);
+    padding: 6px 10px;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: var(--text-primary);
+    background: rgba(6, 18, 16, 0.92);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 12;
+    transition: opacity .12s ease;
+  }
+  body.light #studio .iconBtn[data-tip]::after {
+    background: rgba(255, 255, 255, 0.94);
+  }
+  #studio .iconBtn[data-tip]:hover::after,
+  #studio .iconBtn[data-tip]:focus-visible::after {
+    opacity: 1;
+  }
   body.light #studio .iconBtn img { filter: none; }
   #studio .row.icons { justify-content: flex-start; }
   #studio:not(.collapsed) #studioBody { margin-top: 6px; }
@@ -194,26 +224,26 @@
 <div id="stage"></div>
 <aside id="studio" class="glass collapsed">
   <div class="row top">
-    <button id="studioToggle" class="iconBtn" type="button" aria-label="Open studio" aria-expanded="false">
+    <button id="studioToggle" class="iconBtn" type="button" data-tip="Studio" aria-label="Open studio" aria-expanded="false">
       <img src="./icons/gear.svg" alt="" />
     </button>
     <input id="urlInput" type="url" placeholder="https://any-site.com" aria-label="Site URL" />
   </div>
   <div id="studioBody">
     <div class="row icons">
-      <button id="genBtn" class="iconBtn" type="button" title="Generate" aria-label="Generate">
+      <button id="genBtn" class="iconBtn" type="button" data-tip="Generate" aria-label="Generate">
         <img src="./icons/generate.svg" alt="" />
       </button>
-      <button id="libBtn" class="iconBtn" type="button" title="My maps" aria-label="My maps">
+      <button id="libBtn" class="iconBtn" type="button" data-tip="My maps" aria-label="My maps">
         <img src="./icons/maps.svg" alt="" />
       </button>
-      <button id="exportBtn" class="iconBtn" type="button" title="Export JSON" aria-label="Export JSON">
+      <button id="exportBtn" class="iconBtn" type="button" data-tip="Export JSON" aria-label="Export JSON">
         <img src="./icons/export.svg" alt="" />
       </button>
-      <button id="importBtn" class="iconBtn" type="button" title="Import JSON" aria-label="Import JSON">
+      <button id="importBtn" class="iconBtn" type="button" data-tip="Import JSON" aria-label="Import JSON">
         <img src="./icons/import.svg" alt="" />
       </button>
-      <button id="settingsBtn" class="iconBtn" type="button" title="Settings" aria-label="Settings">
+      <button id="settingsBtn" class="iconBtn" type="button" data-tip="Settings" aria-label="Settings">
         <img src="./icons/settings.svg" alt="" />
       </button>
       <input id="importFile" type="file" accept=".json,application/json" hidden />
@@ -221,7 +251,7 @@
     <div id="libPanel" hidden></div>
     <div id="settingsPanel" hidden>
       <label class="setRow"><span>Theme</span>
-        <button id="themeBtn" class="iconBtn" type="button" title="Toggle theme" aria-label="Toggle theme">
+        <button id="themeBtn" class="iconBtn" type="button" data-tip="Theme" aria-label="Toggle theme">
           <img src="./icons/theme.svg" alt="" />
         </button>
       </label>

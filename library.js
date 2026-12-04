@@ -212,6 +212,7 @@ function wireToolbar() {
     const collapsed = studio.classList.toggle("collapsed");
     toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
     toggle.setAttribute("aria-label", collapsed ? "Open studio" : "Close studio");
+    toggle.setAttribute("data-tip", collapsed ? "Studio" : "Close studio");
     if (collapsed) {
       libPanel.hidden = true;
       const sp = document.getElementById("settingsPanel");
@@ -244,7 +245,7 @@ function wireSettings() {
   const spacingVal = document.getElementById("spacingVal");
   if (!panel || !themeBtn || !bgToggle || !slider) return;
 
-  themeBtn.title = prefs.theme === "light" ? "Light theme" : "Dark theme";
+  themeBtn.setAttribute("data-tip", prefs.theme === "light" ? "Light theme" : "Dark theme");
   bgToggle.checked = prefs.bg !== false;
   slider.value = String(prefs.spacing ?? 1.2);
   spacingVal.textContent = Number(slider.value).toFixed(1);
@@ -259,7 +260,7 @@ function wireSettings() {
   });
   themeBtn.addEventListener("click", () => {
     prefs.theme = prefs.theme === "light" ? "dark" : "light";
-    themeBtn.title = prefs.theme === "light" ? "Light theme" : "Dark theme";
+    themeBtn.setAttribute("data-tip", prefs.theme === "light" ? "Light theme" : "Dark theme");
     emitPrefs();
   });
   bgToggle.addEventListener("change", () => {
