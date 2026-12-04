@@ -146,12 +146,12 @@
     backdrop-filter: none;
   }
   #studio.collapsed #studioBody { display: none; }
+  #studio.collapsed #urlInput { display: none; }
   #studioToggle {
     width: 44px; height: 44px; border-radius: 14px; padding: 0;
-    display: none; align-items: center; justify-content: center;
+    display: flex; align-items: center; justify-content: center;
   }
-  #studio.collapsed #studioToggle { display: flex; }
-  #studio:not(.collapsed) #studioToggle { display: flex; margin-bottom: 8px; }
+  #studio .row.top { margin-bottom: 0; }
   #studio .row { display: flex; gap: 6px; align-items: center; }
   #urlInput {
     flex: 1; min-width: 0; padding: 8px 10px; font: inherit;
@@ -177,6 +177,7 @@
   }
   body.light #studio .iconBtn img { filter: none; }
   #studio .row.icons { justify-content: flex-start; }
+  #studio:not(.collapsed) #studioBody { margin-top: 6px; }
   #studio .row + .row { margin-top: 6px; }
   #studioStatus { color: var(--text-muted); margin-top: 6px; min-height: 14px; word-break: break-word; }
   #libPanel { margin-top: 8px; max-height: 40vh; overflow: auto; scrollbar-width: none; }
@@ -192,17 +193,17 @@
 <canvas id="bg"></canvas>
 <div id="stage"></div>
 <aside id="studio" class="glass collapsed">
-  <button id="studioToggle" class="iconBtn" type="button" aria-label="Open studio" aria-expanded="false">
-    <img src="./icons/gear.svg" alt="" />
-  </button>
+  <div class="row top">
+    <button id="studioToggle" class="iconBtn" type="button" aria-label="Open studio" aria-expanded="false">
+      <img src="./icons/gear.svg" alt="" />
+    </button>
+    <input id="urlInput" type="url" placeholder="https://any-site.com" aria-label="Site URL" />
+  </div>
   <div id="studioBody">
-    <div class="row">
-      <input id="urlInput" type="url" placeholder="https://any-site.com" aria-label="Site URL" />
+    <div class="row icons">
       <button id="genBtn" class="iconBtn" type="button" title="Generate" aria-label="Generate">
         <img src="./icons/generate.svg" alt="" />
       </button>
-    </div>
-    <div class="row icons">
       <button id="libBtn" class="iconBtn" type="button" title="My maps" aria-label="My maps">
         <img src="./icons/maps.svg" alt="" />
       </button>
