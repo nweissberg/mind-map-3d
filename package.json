@@ -1,0 +1,13 @@
+{
+  "name": "mind-map-3d",
+  "version": "1.0.0",
+  "description": "Turn any website into an interactive 3D mind map. Local-first: maps live in the browser (IndexedDB), export and import as JSON. Zero dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

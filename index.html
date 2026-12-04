@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mind Map 3D</title>
+<style>
+  :root {
+    --accent: #25d366;
+    --accent-bright: #7dffb0;
+    --accent-soft: rgba(37, 211, 102, 0.14);
+    --border-strong: rgba(125, 255, 176, 0.28);
+    --surface-page: #061210;
+    --text-primary: #e8f5ec;
+    --text-muted: #9db8a8;
+    --text-faint: #6b8577;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--surface-page); }
+  body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text-primary); }
+  #bg { position: fixed; inset: 0; z-index: 0; opacity: 0.5; }
+  #stage { position: fixed; inset: 0; z-index: 1; }
+  #stage canvas { display: block; }
+
+  #toolbar {
+    position: fixed; top: 14px; left: 0; right: 0; z-index: 5;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    pointer-events: none;
+  }
+  #search {
+    pointer-events: auto;
+    width: min(480px, calc(100vw - 32px));
+    border: 1px solid var(--border-strong);
+    background: var(--accent-soft);
+    color: var(--text-primary);
+    border-radius: 10px;
+    padding: 10px 12px;
+    outline: none;
+    font: inherit;
+    text-align: center;
+    backdrop-filter: blur(8px);
+  }
+  #search:focus { border-color: var(--accent-bright); }
+  #search::placeholder { color: var(--text-faint); }
+  #stats { color: var(--text-muted); font-size: 12px; text-align: center; }
+
+  .glass {
+    background: rgba(6, 18, 16, 0.82);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    backdrop-filter: blur(10px);
+  }
+
+  #panel {
+    position: fixed; left: 16px; bottom: 16px; z-index: 6;
+    width: min(380px, calc(100vw - 24px));
+    max-height: 46vh; overflow: auto; scrollbar-width: none;
+    padding: 16px;
+  }
+  #panel::-webkit-scrollbar { display: none; }
+  #panel h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+  #panel .meta { color: var(--text-muted); font-size: 12px; margin-bottom: 10px; word-break: break-all; }
+  #panel a { color: var(--accent-bright); text-decoration: none; }
+  #panel a:hover { text-decoration: underline; }
+  #panel .summary { color: var(--text-primary); font-size: 13px; }
+  #panel .empty { color: var(--text-muted); font-size: 13px; }
+
+  #legend {
+    position: fixed; right: 16px; bottom: 16px; z-index: 6;
+    padding: 10px 12px; font-size: 11px; max-width: 260px;
+    max-height: calc(100vh - 32px); overflow: auto; scrollbar-width: none;
+  }
+  #legend::-webkit-scrollbar { display: none; }
+  #legendTitle {
+    display: block; width: 100%; margin-bottom: 6px; padding: 0;
+    background: none; border: none; color: inherit; font: inherit; font-weight: 700;
+    text-align: right; cursor: pointer; transition: color .2s ease;
+  }
+  #legendTitle:hover { color: var(--accent); }
+  .legendItem {
+    display: flex; flex-direction: row-reverse; align-items: center; gap: 8px;
+    margin: 4px 0; padding: 3px 6px 3px 8px; width: 100%;
+    background: none; border: 1px solid transparent; border-radius: 8px;
+    color: inherit; font: inherit; text-align: right; cursor: pointer;
+    transition: background .2s ease, border-color .2s ease;
+  }
+  .legendItem:hover { background: var(--accent-soft); }
+  .legendItem.active, .legendItem.active:hover { background: var(--accent-soft); border-color: var(--border-strong); }
+  .swatch { width: 10px; height: 10px; border-radius: 2px; flex: 0 0 auto; }
+
+  #tooltip {
+    position: fixed; z-index: 7; pointer-events: none; max-width: 300px;
+    padding: 6px 10px; font-size: 12px; line-height: 1.4;
+    background: rgba(6, 18, 16, 0.9); border: 1px solid var(--border-strong);
+    border-radius: 8px; backdrop-filter: blur(8px); color: var(--text-primary);
+  }
+
+  #menu {
+    position: fixed; z-index: 8; min-width: 200px; max-width: 340px;
+    display: flex; flex-direction: column; gap: 2px; padding: 6px;
+    background: rgba(6, 18, 16, 0.92); border: 1px solid var(--border-strong);
+    border-radius: 12px; backdrop-filter: blur(12px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  }
+  #menu[hidden] { display: none; }
+  #menu .label {
+    padding: 6px 10px; font-size: 12px; font-weight: 600; color: var(--text-muted);
+    border-bottom: 1px solid var(--border-strong); margin-bottom: 2px;
+  }
+  #menu button {
+    background: none; border: none; color: var(--text-primary); font: inherit;
+    text-align: left; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  }
+  #menu button:hover { background: var(--accent-soft); }
+
+  body.light {
+    --accent: #128c4a;
+    --accent-bright: #0b6b3d;
+    --accent-soft: rgba(18, 140, 74, 0.1);
+    --border-strong: rgba(11, 107, 61, 0.32);
+    --surface-page: #eef4f0;
+    --text-primary: #12241b;
+    --text-muted: #4a6357;
+    --text-faint: #7b9387;
+  }
+  body.light .glass { background: rgba(255, 255, 255, 0.78); }
+  body.light #tooltip { background: rgba(255, 255, 255, 0.94); }
+  body.light #menu { background: rgba(255, 255, 255, 0.95); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18); }
+  body.light #search, body.light #urlInput, body.light #studio button { background: rgba(255, 255, 255, 0.7); }
+  body.light #bg { opacity: 0.35; }
+
+  #settingsPanel { margin-top: 8px; border-top: 1px solid var(--border-strong); padding-top: 8px; }
+  .setRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }
+  .setRow span { color: var(--text-muted); }
+  .setRow input[type="range"] { flex: 0 0 130px; accent-color: var(--accent); }
+  .setRow input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+  .setRow b { color: var(--text-primary); font-weight: 600; margin-left: 4px; }
+
+  #studio {
+    position: fixed; top: 14px; left: 14px; z-index: 6;
+    width: min(320px, calc(100vw - 28px));
+    padding: 10px 12px; font-size: 12px;
+  }
+  #studio .row { display: flex; gap: 6px; align-items: center; }
+  #urlInput {
+    flex: 1; min-width: 0; padding: 8px 10px; font: inherit;
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    background: var(--accent-soft); color: var(--text-primary); outline: none;
+  }
+  #urlInput:focus { border-color: var(--accent-bright); }
+  #studio button {
+    padding: 8px 10px; font: inherit; cursor: pointer;
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    background: var(--accent-soft); color: var(--text-primary);
+    transition: background .2s ease;
+  }
+  #studio button:hover { background: rgba(37, 211, 102, 0.28); }
+  #studio button:disabled { opacity: 0.5; cursor: wait; }
+  #studio .row + .row { margin-top: 6px; }
+  #studioStatus { color: var(--text-muted); margin-top: 6px; min-height: 14px; word-break: break-word; }
+  #libPanel { margin-top: 8px; max-height: 40vh; overflow: auto; scrollbar-width: none; }
+  #libPanel::-webkit-scrollbar { display: none; }
+  .libRow { display: flex; gap: 6px; align-items: stretch; margin: 4px 0; }
+  .libLoad { flex: 1; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+  .libLoad span { color: var(--text-muted); font-size: 11px; }
+  .libDel { color: var(--text-muted) !important; }
+  .libEmpty { color: var(--text-muted); padding: 6px 2px; }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="stage"></div>
+<aside id="studio" class="glass">
+  <div class="row">
+    <input id="urlInput" type="url" placeholder="https://any-site.com" aria-label="Site URL" />
+    <button id="genBtn" type="button">Generate</button>
+  </div>
+  <div class="row">
+    <button id="libBtn" type="button">My maps</button>
+    <button id="exportBtn" type="button">Export JSON</button>
+    <button id="importBtn" type="button">Import JSON</button>
+    <button id="settingsBtn" type="button">Settings</button>
+    <input id="importFile" type="file" accept=".json,application/json" hidden />
+  </div>
+  <div id="libPanel" hidden></div>
+  <div id="settingsPanel" hidden>
+    <label class="setRow"><span>Theme</span><button id="themeBtn" type="button">Dark</button></label>
+    <label class="setRow"><span>Matrix background</span><input id="bgToggle" type="checkbox" checked /></label>
+    <label class="setRow"><span>Leaf spacing<b id="spacingVal">1.2</b></span><input id="spacingSlider" type="range" min="0.6" max="3" step="0.1" value="1.2" /></label>
+  </div>
+  <div id="studioStatus"></div>
+</aside>
+<div id="toolbar">
+  <input id="search" type="search" placeholder="Search topics, articles & features…" aria-label="Search" />
+  <div id="stats">Loading map data…</div>
+</div>
+<aside id="panel" class="glass"><div class="empty">Click a node to view its summary. Right-click a node to open its page. Drag to orbit, scroll to zoom.</div></aside>
+<div id="legend" class="glass"></div>
+<div id="tooltip" hidden></div>
+<div id="menu" hidden></div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="./library.js"></script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
