@@ -31,9 +31,9 @@ No dependencies to install — Node 18+ is enough (the server is plain
   `data.json`) straight into the map.
 - **Settings** — light/dark theme, toggle the matrix background, and a
   **tree spacing** slider. Each node is displaced along the normalized
-  parent→child vector (the branch axis); leftover overlap slides in the
-  plane perpendicular to that axis. The layout hugs minimum space while
-  trees keep growing outward. Preferences persist in `localStorage`.
+  parent→child vector (the branch axis). Categories sit on a sphere around
+  the root, with sections and leaves on outer shells so the map reads as a
+  globe, not a flat ring. Preferences persist in `localStorage`.
 
 ## Exploring a map
 

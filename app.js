@@ -114,29 +114,74 @@ function hashStr(s) {
 
 const positions = new Map();
 {
+  const sphDir = (i, n) => {
+    const phi = Math.acos(Math.min(1, Math.max(-1, 1 - 2 * (i + 0.5) / Math.max(n, 1))));
+    const theta = Math.PI * (1 + Math.sqrt(5)) * (i + 0.5);
+    return new THREE.Vector3(
+      Math.sin(phi) * Math.cos(theta),
+      Math.cos(phi),
+      Math.sin(phi) * Math.sin(theta),
+    );
+  };
+  const tangentBasis = (n) => {
+    const t = new THREE.Vector3();
+    if (Math.abs(n.y) < 0.92) t.crossVectors(n, new THREE.Vector3(0, 1, 0));
+    else t.crossVectors(n, new THREE.Vector3(1, 0, 0));
+    t.normalize();
+    const b = new THREE.Vector3().crossVectors(n, t).normalize();
+    return { t, b };
+  };
+  const onSphere = (dir, radius) => dir.clone().normalize().multiplyScalar(radius);
+  const around = (axis, i, count, cone) => {
+    const { t, b } = tangentBasis(axis);
+    const a = (i / Math.max(count, 1)) * Math.PI * 2 + 0.35;
+    return axis
+      .clone()
+      .multiplyScalar(Math.cos(cone))
+      .add(t.multiplyScalar(Math.sin(cone) * Math.cos(a)))
+      .add(b.multiplyScalar(Math.sin(cone) * Math.sin(a)))
+      .normalize();
+  };
+
   const cats = nodes.filter((n) => n.type === "category");
   positions.set("root", new THREE.Vector3(0, 0, 0));
-  const step = (Math.PI * 2) / Math.max(cats.length, 1);
   cats.forEach((cat, ci) => {
-    const angle = ci * step - Math.PI / 2;
-    positions.set(cat.id, new THREE.Vector3(Math.cos(angle) * 16, 1.4, Math.sin(angle) * 16));
-    const secs = nodes.filter((n) => n.type === "section" && parentById.get(n.id) === cat.id);
+    const n = sphDir(ci, cats.length);
+    positions.set(cat.id, onSphere(n, 15));
+    const secs = nodes.filter((x) => x.type === "section" && parentById.get(x.id) === cat.id);
+    const coneSec = Math.min(0.55, 0.16 + secs.length * 0.035);
     secs.forEach((sec, si) => {
-      const a = angle + (si - (secs.length - 1) / 2) * 0.14;
-      positions.set(sec.id, new THREE.Vector3(Math.cos(a) * 22, ((si % 3) - 1) * 0.8, Math.sin(a) * 22));
-      const arts = nodes.filter((n) => n.type === "article" && parentById.get(n.id) === sec.id);
+      const sdir = around(n, si, secs.length, coneSec);
+      positions.set(sec.id, onSphere(sdir, 22));
+      const arts = nodes.filter((x) => x.type === "article" && parentById.get(x.id) === sec.id);
+      const { t: t2, b: b2 } = tangentBasis(sdir);
       arts.forEach((art, ai) => {
-        const aa = a + (ai - (arts.length - 1) / 2) * 0.04;
-        const r = 26 + (hashStr(art.id) % 3) * 1.6;
-        const y = ((hashStr(art.id + "y") % 100) / 100 - 0.5) * 3.2 + (art.priority ? 0.9 : 0);
-        positions.set(art.id, new THREE.Vector3(Math.cos(aa) * r, y, Math.sin(aa) * r));
+        const ga = ai * 2.399963;
+        const u = Math.sqrt((ai + 0.5) / Math.max(arts.length, 1));
+        const coneA = 0.06 + u * Math.min(0.42, 0.12 + arts.length * 0.01);
+        const adir = sdir
+          .clone()
+          .multiplyScalar(Math.cos(coneA))
+          .add(t2.clone().multiplyScalar(Math.sin(coneA) * Math.cos(ga)))
+          .add(b2.clone().multiplyScalar(Math.sin(coneA) * Math.sin(ga)))
+          .normalize();
+        const r = 27.5 + (hashStr(art.id) % 5) * 0.35 + (art.priority ? 0.8 : 0);
+        positions.set(art.id, onSphere(adir, r));
       });
     });
-    const loose = nodes.filter((n) => n.type === "article" && parentById.get(n.id) === cat.id);
+    const loose = nodes.filter((x) => x.type === "article" && parentById.get(x.id) === cat.id);
+    const { t: tl, b: bl } = tangentBasis(n);
     loose.forEach((art, ai) => {
-      const a = angle + (ai - (loose.length - 1) / 2) * 0.045;
-      const r = 24 + (hashStr(art.id) % 3) * 1.6;
-      positions.set(art.id, new THREE.Vector3(Math.cos(a) * r, ((hashStr(art.id + "y") % 100) / 100 - 0.5) * 2.8, Math.sin(a) * r));
+      const ga = ai * 2.399963;
+      const u = Math.sqrt((ai + 0.5) / Math.max(loose.length, 1));
+      const coneA = 0.08 + u * 0.38;
+      const adir = n
+        .clone()
+        .multiplyScalar(Math.cos(coneA))
+        .add(tl.clone().multiplyScalar(Math.sin(coneA) * Math.cos(ga)))
+        .add(bl.clone().multiplyScalar(Math.sin(coneA) * Math.sin(ga)))
+        .normalize();
+      positions.set(art.id, onSphere(adir, 26.5 + (hashStr(art.id) % 4) * 0.4));
     });
   });
 }
