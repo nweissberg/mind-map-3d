@@ -321,8 +321,49 @@ stage.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
-controls.minDistance = 8;
-controls.maxDistance = 160;
+controls.minDistance = 4;
+controls.maxDistance = 220;
+let camGoalPos = null;
+let camGoalTarget = null;
+controls.addEventListener("start", () => {
+  camGoalPos = null;
+  camGoalTarget = null;
+});
+
+function worldPosOf(id) {
+  const p = positions.get(id);
+  if (!p) return null;
+  return graph.localToWorld(p.clone());
+}
+
+function focusCamera(focusId, { fit = true } = {}) {
+  const box = new THREE.Box3();
+  let n = 0;
+  for (const m of nodeMeshes) {
+    if (m.userData.key !== 2) continue;
+    if (state.iso.size && m.userData.node.type === "root" && focusId !== "root") continue;
+    const wp = worldPosOf(m.userData.id);
+    if (!wp) continue;
+    box.expandByPoint(wp);
+    n++;
+  }
+  const focus = (focusId && worldPosOf(focusId)) || (n ? box.getCenter(new THREE.Vector3()) : null);
+  if (!focus) return;
+  camGoalTarget = focus;
+  let dist;
+  if (fit && n) {
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z, 4);
+    const fov = THREE.MathUtils.degToRad(camera.fov);
+    dist = THREE.MathUtils.clamp((maxDim * 0.58) / Math.tan(fov * 0.5), 6, 200);
+  } else {
+    dist = camera.position.distanceTo(controls.target);
+  }
+  const dir = camera.position.clone().sub(controls.target);
+  if (dir.lengthSq() < 1e-6) dir.set(0.3, 0.45, 1);
+  dir.normalize();
+  camGoalPos = focus.clone().addScaledVector(dir, dist);
+}
 
 scene.add(new THREE.AmbientLight(0xdfffd0, 0.7));
 const key = new THREE.DirectionalLight(0xffffff, 0.85);
@@ -553,6 +594,7 @@ function renderLegend() {
       else state.iso.add(cat.category);
       renderLegend();
       refreshTargets();
+      focusCamera(state.selectedId, { fit: true });
     });
     legendEl.appendChild(b);
   }
@@ -564,6 +606,7 @@ function showAll() {
   state.hidden.clear();
   renderLegend();
   refreshTargets();
+  focusCamera("root", { fit: true });
 }
 
 function renderPanel(node) {
@@ -629,6 +672,7 @@ function selectNode(id) {
   state.selectedId = id;
   renderPanel(nodeById.get(id));
   refreshTargets();
+  focusCamera(id, { fit: state.iso.size > 0 });
 }
 
 searchInput.addEventListener("input", () => {
@@ -791,6 +835,18 @@ function animate() {
   relMat.opacity = THREE.MathUtils.damp(relMat.opacity, relTarget, 6, dt);
   hierLine.visible = hierMat.opacity > 0.02;
   relLine.visible = relMat.opacity > 0.02;
+
+  if (camGoalPos && camGoalTarget) {
+    const k = 1 - Math.exp(-5 * dt);
+    camera.position.lerp(camGoalPos, k);
+    controls.target.lerp(camGoalTarget, k);
+    if (camera.position.distanceToSquared(camGoalPos) < 0.05) {
+      camera.position.copy(camGoalPos);
+      controls.target.copy(camGoalTarget);
+      camGoalPos = null;
+      camGoalTarget = null;
+    }
+  }
 
   controls.update();
   renderer.render(scene, camera);
