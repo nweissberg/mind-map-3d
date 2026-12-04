@@ -30,9 +30,10 @@ No dependencies to install — Node 18+ is enough (the server is plain
 - **Import JSON** — load a previously exported file (or the bundled sample
   `data.json`) straight into the map.
 - **Settings** — light/dark theme, toggle the matrix background, and a
-  **tree spacing** slider. Each area moves as a rigid tree so whole
-  branches separate and stop threading through each other's leaves.
-  Preferences persist in `localStorage`.
+  **tree spacing** slider. Each node is displaced along the normalized
+  parent→child vector (the branch axis); leftover overlap slides in the
+  plane perpendicular to that axis. The layout hugs minimum space while
+  trees keep growing outward. Preferences persist in `localStorage`.
 
 ## Exploring a map
 

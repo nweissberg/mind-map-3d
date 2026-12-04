@@ -116,107 +116,140 @@ const positions = new Map();
 {
   const cats = nodes.filter((n) => n.type === "category");
   positions.set("root", new THREE.Vector3(0, 0, 0));
-  const step = (Math.PI * 2) / cats.length;
+  const step = (Math.PI * 2) / Math.max(cats.length, 1);
   cats.forEach((cat, ci) => {
-    const angle = ci * step;
-    positions.set(cat.id, new THREE.Vector3(Math.cos(angle) * 18, 2, Math.sin(angle) * 18));
+    const angle = ci * step - Math.PI / 2;
+    positions.set(cat.id, new THREE.Vector3(Math.cos(angle) * 16, 1.4, Math.sin(angle) * 16));
     const secs = nodes.filter((n) => n.type === "section" && parentById.get(n.id) === cat.id);
     secs.forEach((sec, si) => {
-      const a = angle + (si - (secs.length - 1) / 2) * 0.16;
-      positions.set(sec.id, new THREE.Vector3(Math.cos(a) * 24, 0.5 + (si % 3) * 0.5, Math.sin(a) * 24));
+      const a = angle + (si - (secs.length - 1) / 2) * 0.14;
+      positions.set(sec.id, new THREE.Vector3(Math.cos(a) * 22, ((si % 3) - 1) * 0.8, Math.sin(a) * 22));
       const arts = nodes.filter((n) => n.type === "article" && parentById.get(n.id) === sec.id);
       arts.forEach((art, ai) => {
-        const aa = a + (ai - (arts.length - 1) / 2) * 0.045;
-        const r = 30 + (hashStr(art.id) % 3) * 2.5;
-        const y = ((hashStr(art.id + "y") % 100) / 100) * 6 - 2 + (art.priority ? 2.2 : 0);
+        const aa = a + (ai - (arts.length - 1) / 2) * 0.04;
+        const r = 26 + (hashStr(art.id) % 3) * 1.6;
+        const y = ((hashStr(art.id + "y") % 100) / 100 - 0.5) * 3.2 + (art.priority ? 0.9 : 0);
         positions.set(art.id, new THREE.Vector3(Math.cos(aa) * r, y, Math.sin(aa) * r));
       });
     });
-    // Articles directly under the category (no section)
     const loose = nodes.filter((n) => n.type === "article" && parentById.get(n.id) === cat.id);
     loose.forEach((art, ai) => {
-      const a = angle + (ai - (loose.length - 1) / 2) * 0.05;
-      const r = 27 + (hashStr(art.id) % 3) * 2.5;
-      positions.set(art.id, new THREE.Vector3(Math.cos(a) * r, ((hashStr(art.id + "y") % 100) / 100) * 5 - 1.5, Math.sin(a) * r));
+      const a = angle + (ai - (loose.length - 1) / 2) * 0.045;
+      const r = 24 + (hashStr(art.id) % 3) * 1.6;
+      positions.set(art.id, new THREE.Vector3(Math.cos(a) * r, ((hashStr(art.id + "y") % 100) / 100 - 0.5) * 2.8, Math.sin(a) * r));
     });
   });
 }
 
-/* ---------- tree spacing: move whole branches, keep each tree rigid ---------- */
-
-const movable = nodes.filter((n) => n.type !== "root");
-const homePos = new Map(movable.map((n) => [n.id, (positions.get(n.id) || new THREE.Vector3()).clone()]));
-const trees = [];
-{
-  const byCat = new Map();
-  for (const n of movable) {
-    const cat = n.category || n.id;
-    if (!byCat.has(cat)) byCat.set(cat, []);
-    byCat.get(cat).push(n.id);
-  }
-  for (const ids of byCat.values()) {
-    const homes = ids.map((id) => homePos.get(id));
-    const c = new THREE.Vector3();
-    for (const h of homes) c.add(h);
-    c.multiplyScalar(1 / homes.length);
-    let radius = 0;
-    for (const h of homes) radius = Math.max(radius, h.distanceTo(c));
-    trees.push({ ids, homes, c0: c, radius });
-  }
+/* Spacing: move each node along normalize(node − parent). Whole subtrees ride with their parent. */
+const origin = new THREE.Vector3();
+const restLen = new Map();
+const axisOf = new Map();
+const layoutOrder = [];
+for (const type of ["category", "section", "article"]) {
+  for (const n of nodes) if (n.type === type) layoutOrder.push(n);
 }
+for (const n of layoutOrder) {
+  const pid = parentById.get(n.id) || "root";
+  const from = positions.get(pid) || origin;
+  const delta = positions.get(n.id).clone().sub(from);
+  const len = delta.length() || 1;
+  restLen.set(n.id, len);
+  axisOf.set(n.id, delta.multiplyScalar(1 / len));
+}
+
 const leafTargets = new Map();
 let settling = false;
 
+function rebuildAlongAxes(scale, extra) {
+  positions.set("root", origin.clone());
+  for (const n of layoutOrder) {
+    const pid = parentById.get(n.id) || "root";
+    const parent = positions.get(pid) || origin;
+    const ax = axisOf.get(n.id);
+    const L = restLen.get(n.id) * (scale.get(n.id) || 1);
+    const off = extra.get(n.id);
+    const p = new THREE.Vector3(
+      parent.x + ax.x * L + (off?.x || 0),
+      parent.y + ax.y * L + (off?.y || 0),
+      parent.z + ax.z * L + (off?.z || 0),
+    );
+    positions.set(n.id, p);
+  }
+}
+
 function applySpacing(mult, immediate = false) {
-  const gap = 2.4 * Math.max(0.4, Number(mult) || 1);
-  const spread = 1 + Math.max(0, (Number(mult) || 1) - 0.6) * 0.55;
-  const offset = trees.map(() => new THREE.Vector3());
-  for (let it = 0; it < 36; it++) {
-    const worlds = trees.map((tree, ti) => {
-      const c = tree.c0.clone().multiplyScalar(spread).add(offset[ti]);
-      return { c, radius: tree.radius };
-    });
-    for (let i = 0; i < trees.length; i++) {
-      for (let j = i + 1; j < trees.length; j++) {
-        const a = worlds[i];
-        const b = worlds[j];
-        const dx = b.c.x - a.c.x;
-        const dy = b.c.y - a.c.y;
-        const dz = b.c.z - a.c.z;
-        let dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        const need = a.radius + b.radius + gap;
-        if (dist < 1e-6) {
-          const ang = (i + j) * 1.7;
-          offset[i].x -= Math.cos(ang) * 0.4;
-          offset[i].z -= Math.sin(ang) * 0.4;
-          offset[j].x += Math.cos(ang) * 0.4;
-          offset[j].z += Math.sin(ang) * 0.4;
-          continue;
+  const m = Math.max(0.5, Number(mult) || 1);
+  const prefer = 0.82 + 0.22 * m;
+  const minSep = 1.05 * m;
+  const scale = new Map(layoutOrder.map((n) => [n.id, prefer]));
+  const extra = new Map(layoutOrder.map((n) => [n.id, new THREE.Vector3()]));
+  const ids = layoutOrder.map((n) => n.id);
+
+  for (let it = 0; it < 56; it++) {
+    rebuildAlongAxes(scale, extra);
+    const cell = minSep;
+    const grid = new Map();
+    const keyOf = (p) => `${Math.floor(p.x / cell)}|${Math.floor(p.y / cell)}|${Math.floor(p.z / cell)}`;
+    for (let i = 0; i < ids.length; i++) {
+      const k = keyOf(positions.get(ids[i]));
+      let b = grid.get(k);
+      if (!b) { b = []; grid.set(k, b); }
+      b.push(i);
+    }
+    for (let i = 0; i < ids.length; i++) {
+      const idA = ids[i];
+      const pa = positions.get(idA);
+      const ix = Math.floor(pa.x / cell);
+      const iy = Math.floor(pa.y / cell);
+      const iz = Math.floor(pa.z / cell);
+      for (let gx = -1; gx <= 1; gx++) {
+        for (let gy = -1; gy <= 1; gy++) {
+          for (let gz = -1; gz <= 1; gz++) {
+            const bucket = grid.get(`${ix + gx}|${iy + gy}|${iz + gz}`);
+            if (!bucket) continue;
+            for (const j of bucket) {
+              if (j <= i) continue;
+              const idB = ids[j];
+              const pb = positions.get(idB);
+              const dx = pb.x - pa.x;
+              const dy = pb.y - pa.y;
+              const dz = pb.z - pa.z;
+              const dist = Math.hypot(dx, dy, dz);
+              if (dist >= minSep || dist < 1e-6) continue;
+              const overlap = (minSep - dist) * 0.5;
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const nz = dz / dist;
+              const axA = axisOf.get(idA);
+              const axB = axisOf.get(idB);
+              const alongA = Math.max(0, -(axA.x * nx + axA.y * ny + axA.z * nz));
+              const alongB = Math.max(0, axB.x * nx + axB.y * ny + axB.z * nz);
+              scale.set(idA, (scale.get(idA) || 1) + (overlap * alongA) / restLen.get(idA));
+              scale.set(idB, (scale.get(idB) || 1) + (overlap * alongB) / restLen.get(idB));
+              extra.get(idA).x -= (nx - axA.x * (axA.x * nx + axA.y * ny + axA.z * nz)) * overlap * 0.35;
+              extra.get(idA).y -= (ny - axA.y * (axA.x * nx + axA.y * ny + axA.z * nz)) * overlap * 0.35;
+              extra.get(idA).z -= (nz - axA.z * (axA.x * nx + axA.y * ny + axA.z * nz)) * overlap * 0.35;
+              extra.get(idB).x += (nx - axB.x * (axB.x * nx + axB.y * ny + axB.z * nz)) * overlap * 0.35;
+              extra.get(idB).y += (ny - axB.y * (axB.x * nx + axB.y * ny + axB.z * nz)) * overlap * 0.35;
+              extra.get(idB).z += (nz - axB.z * (axB.x * nx + axB.y * ny + axB.z * nz)) * overlap * 0.35;
+            }
+          }
         }
-        if (dist >= need) continue;
-        const push = (need - dist) * 0.5;
-        const nx = dx / dist;
-        const ny = dy / dist;
-        const nz = dz / dist;
-        const mi = trees[i].ids.length;
-        const mj = trees[j].ids.length;
-        const inv = 1 / (mi + mj);
-        offset[i].x -= nx * push * mj * inv;
-        offset[i].y -= ny * push * mj * inv;
-        offset[i].z -= nz * push * mj * inv;
-        offset[j].x += nx * push * mi * inv;
-        offset[j].y += ny * push * mi * inv;
-        offset[j].z += nz * push * mi * inv;
       }
     }
+    for (const n of layoutOrder) {
+      const s = scale.get(n.id);
+      scale.set(n.id, s + (prefer - s) * 0.12);
+      const e = extra.get(n.id);
+      e.x *= 0.82;
+      e.y *= 0.82;
+      e.z *= 0.82;
+    }
   }
+  rebuildAlongAxes(scale, extra);
   leafTargets.clear();
-  trees.forEach((tree, ti) => {
-    const extra = tree.c0.clone().multiplyScalar(spread - 1).add(offset[ti]);
-    tree.ids.forEach((id, k) => {
-      leafTargets.set(id, tree.homes[k].clone().add(extra));
-    });
-  });
+  for (const n of layoutOrder) leafTargets.set(n.id, positions.get(n.id).clone());
   if (immediate) snapLeaves();
   settling = true;
 }
