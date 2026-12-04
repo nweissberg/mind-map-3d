@@ -255,7 +255,7 @@ function wireSettings() {
   const syncBg = () => {
     const on = prefs.bg !== false;
     bgToggle.setAttribute("aria-pressed", on ? "true" : "false");
-    bgToggle.setAttribute("data-tip", on ? "Matrix on" : "Matrix off");
+    bgToggle.setAttribute("data-tip", on ? "Background on" : "Background off");
   };
   syncBg();
   slider.value = String(prefs.spacing ?? 1.2);
