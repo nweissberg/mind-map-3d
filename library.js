@@ -201,8 +201,21 @@ function wireToolbar() {
     if (opening) await renderLibrary();
   });
   document.addEventListener("pointerdown", (e) => {
-    if (!libPanel.hidden && !libPanel.contains(e.target) && e.target !== libToggle) {
+    if (!libPanel.hidden && !libPanel.contains(e.target) && !e.target.closest("#libBtn")) {
       libPanel.hidden = true;
+    }
+  });
+  const studio = document.getElementById("studio");
+  studio?.addEventListener("click", (e) => {
+    const toggle = e.target.closest("#studioToggle");
+    if (!toggle) return;
+    const collapsed = studio.classList.toggle("collapsed");
+    toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    toggle.setAttribute("aria-label", collapsed ? "Open studio" : "Close studio");
+    if (collapsed) {
+      libPanel.hidden = true;
+      const sp = document.getElementById("settingsPanel");
+      if (sp) sp.hidden = true;
     }
   });
 }
@@ -231,7 +244,7 @@ function wireSettings() {
   const spacingVal = document.getElementById("spacingVal");
   if (!panel || !themeBtn || !bgToggle || !slider) return;
 
-  themeBtn.textContent = prefs.theme === "light" ? "Light" : "Dark";
+  themeBtn.title = prefs.theme === "light" ? "Light theme" : "Dark theme";
   bgToggle.checked = prefs.bg !== false;
   slider.value = String(prefs.spacing ?? 1.2);
   spacingVal.textContent = Number(slider.value).toFixed(1);
@@ -240,13 +253,13 @@ function wireSettings() {
     panel.hidden = !panel.hidden;
   });
   document.addEventListener("pointerdown", (e) => {
-    if (!panel.hidden && !panel.contains(e.target) && e.target.id !== "settingsBtn") {
+    if (!panel.hidden && !panel.contains(e.target) && !e.target.closest("#settingsBtn")) {
       panel.hidden = true;
     }
   });
   themeBtn.addEventListener("click", () => {
     prefs.theme = prefs.theme === "light" ? "dark" : "light";
-    themeBtn.textContent = prefs.theme === "light" ? "Light" : "Dark";
+    themeBtn.title = prefs.theme === "light" ? "Light theme" : "Dark theme";
     emitPrefs();
   });
   bgToggle.addEventListener("change", () => {

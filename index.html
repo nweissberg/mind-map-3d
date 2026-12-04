@@ -141,6 +141,17 @@
     width: min(320px, calc(100vw - 28px));
     padding: 10px 12px; font-size: 12px;
   }
+  #studio.collapsed {
+    width: auto; padding: 0; background: transparent; border: none;
+    backdrop-filter: none;
+  }
+  #studio.collapsed #studioBody { display: none; }
+  #studioToggle {
+    width: 44px; height: 44px; border-radius: 14px; padding: 0;
+    display: none; align-items: center; justify-content: center;
+  }
+  #studio.collapsed #studioToggle { display: flex; }
+  #studio:not(.collapsed) #studioToggle { display: flex; margin-bottom: 8px; }
   #studio .row { display: flex; gap: 6px; align-items: center; }
   #urlInput {
     flex: 1; min-width: 0; padding: 8px 10px; font: inherit;
@@ -156,6 +167,16 @@
   }
   #studio button:hover { background: rgba(37, 211, 102, 0.28); }
   #studio button:disabled { opacity: 0.5; cursor: wait; }
+  #studio .iconBtn {
+    width: 40px; height: 40px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  }
+  #studio .iconBtn img {
+    width: 22px; height: 22px; display: block;
+    filter: invert(1) brightness(1.15);
+  }
+  body.light #studio .iconBtn img { filter: none; }
+  #studio .row.icons { justify-content: flex-start; }
   #studio .row + .row { margin-top: 6px; }
   #studioStatus { color: var(--text-muted); margin-top: 6px; min-height: 14px; word-break: break-word; }
   #libPanel { margin-top: 8px; max-height: 40vh; overflow: auto; scrollbar-width: none; }
@@ -170,25 +191,44 @@
 <body>
 <canvas id="bg"></canvas>
 <div id="stage"></div>
-<aside id="studio" class="glass">
-  <div class="row">
-    <input id="urlInput" type="url" placeholder="https://any-site.com" aria-label="Site URL" />
-    <button id="genBtn" type="button">Generate</button>
+<aside id="studio" class="glass collapsed">
+  <button id="studioToggle" class="iconBtn" type="button" aria-label="Open studio" aria-expanded="false">
+    <img src="./icons/gear.svg" alt="" />
+  </button>
+  <div id="studioBody">
+    <div class="row">
+      <input id="urlInput" type="url" placeholder="https://any-site.com" aria-label="Site URL" />
+      <button id="genBtn" class="iconBtn" type="button" title="Generate" aria-label="Generate">
+        <img src="./icons/generate.svg" alt="" />
+      </button>
+    </div>
+    <div class="row icons">
+      <button id="libBtn" class="iconBtn" type="button" title="My maps" aria-label="My maps">
+        <img src="./icons/maps.svg" alt="" />
+      </button>
+      <button id="exportBtn" class="iconBtn" type="button" title="Export JSON" aria-label="Export JSON">
+        <img src="./icons/export.svg" alt="" />
+      </button>
+      <button id="importBtn" class="iconBtn" type="button" title="Import JSON" aria-label="Import JSON">
+        <img src="./icons/import.svg" alt="" />
+      </button>
+      <button id="settingsBtn" class="iconBtn" type="button" title="Settings" aria-label="Settings">
+        <img src="./icons/settings.svg" alt="" />
+      </button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden />
+    </div>
+    <div id="libPanel" hidden></div>
+    <div id="settingsPanel" hidden>
+      <label class="setRow"><span>Theme</span>
+        <button id="themeBtn" class="iconBtn" type="button" title="Toggle theme" aria-label="Toggle theme">
+          <img src="./icons/theme.svg" alt="" />
+        </button>
+      </label>
+      <label class="setRow"><span>Matrix background</span><input id="bgToggle" type="checkbox" checked /></label>
+      <label class="setRow"><span>Tree spacing<b id="spacingVal">1.2</b></span><input id="spacingSlider" type="range" min="0.6" max="3" step="0.1" value="1.2" /></label>
+    </div>
+    <div id="studioStatus"></div>
   </div>
-  <div class="row">
-    <button id="libBtn" type="button">My maps</button>
-    <button id="exportBtn" type="button">Export JSON</button>
-    <button id="importBtn" type="button">Import JSON</button>
-    <button id="settingsBtn" type="button">Settings</button>
-    <input id="importFile" type="file" accept=".json,application/json" hidden />
-  </div>
-  <div id="libPanel" hidden></div>
-  <div id="settingsPanel" hidden>
-    <label class="setRow"><span>Theme</span><button id="themeBtn" type="button">Dark</button></label>
-    <label class="setRow"><span>Matrix background</span><input id="bgToggle" type="checkbox" checked /></label>
-    <label class="setRow"><span>Tree spacing<b id="spacingVal">1.2</b></span><input id="spacingSlider" type="range" min="0.6" max="3" step="0.1" value="1.2" /></label>
-  </div>
-  <div id="studioStatus"></div>
 </aside>
 <div id="toolbar">
   <input id="search" type="search" placeholder="Search topics, articles & features…" aria-label="Search" />

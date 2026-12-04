@@ -22,6 +22,9 @@ No dependencies to install — Node 18+ is enough (the server is plain
 
 ## Use it
 
+- **Studio (gear)** — collapsed to a gear; open it for Generate, My maps,
+  Export JSON, Import JSON, and Settings (icons from
+  [SVG Repo: AI and Public Safety Management](https://www.svgrepo.com/collection/ai-and-public-safety-management-icons/)).
 - **Generate** — paste any URL into the top-left box and hit Generate.
   Crawling takes a moment; the map saves automatically and opens when ready.
 - **My maps** — every generated or imported map, newest first. Click to open,
